@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch Wortschatz Quiz Generator</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #fff;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  header {
+    background-color: #f28c00;
+    color: white;
+    padding: 15px;
+    font-size: 24px;
+    font-weight: bold;
+  }
+  #quiz-container {
+    margin: 30px auto;
+    width: 80%;
+    max-width: 600px;
+    background-color: #fff7e6;
+    border: 2px solid #f28c00;
+    border-radius: 15px;
+    padding: 20px;
+  }
+  button {
+    background-color: #f28c00;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  button:hover {
+    background-color: #e67e00;
+  }
+  .hidden {
+    display: none;
+  }
+  .question {
+    margin-bottom: 20px;
+  }
+  .option {
+    display: block;
+    margin: 8px 0;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+  }
+  .option:hover {
+    background-color: #fcd9a3;
+  }
+</style>
+</head>
+<body>
+
+<header>🎯 Deutsch Wortschatz Quiz</header>
+
+<div id="info" class="hidden">
+  ⏱ Zeit: <span id="timer">0</span> s | Punkte: <span id="score">0</span> / 7
+</div>
+
+<div id="quiz-container">
+  <div id="start-screen">
+    <h2>Willkommen zum Wortschatz-Quiz!</h2>
+    <p>Teste dein Wissen über Farben, Familie, Tiere, Obst, Gemüse, Essen und Trinken.</p>
+    <button onclick="startGame()">🎮 Neues Quiz starten</button>
+  </div>
+
+  <div id="question-container" class="hidden"></div>
+  <button id="next-btn" class="hidden">Nächste Frage ➜</button>
+
+  <div id="end-screen" class="hidden">
+    <h2>🎉 Quiz beendet!</h2>
+    <p>Deine Punkte: <span id="final-score"></span> / 7</p>
+    <p>Deine Zeit: <span id="final-time"></span> Sekunden</p>
+    <h3 id="motivation"></h3>
+    <h3>👉 Richtige Antworten:</h3>
+    <ul id="answers-list" style="text-align:left; display:inline-block;"></ul>
+    <button onclick="restartGame()">🔁 Neues Quiz generieren</button>
+  </div>
+</div>
+
+<script>
+const allQuestions = [
+  // Farben
+  { question: "Welche Farbe hat der Himmel?", options: ["grün", "blau", "gelb", "rot"], answer: "blau" },
+  { question: "Welche Farbe hat Gras?", options: ["gelb", "grün", "blau", "rot"], answer: "grün" },
+  { question: "Welche Farbe hat Blut?", options: ["blau", "rot", "gelb", "weiß"], answer: "rot" },
+
+  // Familie
+  { question: "Wer ist die Mutter deines Vaters?", options: ["die Oma", "die Tante", "die Schwester", "die Tochter"], answer: "die Oma" },
+  { question: "Wer ist der Sohn deiner Eltern?", options: ["der Bruder", "der Vater", "der Onkel", "der Opa"], answer: "der Bruder" },
+  { question: "Wer ist der Mann deiner Mutter?", options: ["der Vater", "der Onkel", "der Sohn", "der Bruder"], answer: "der Vater" },
+
+  // Tiere
+  { question: "Welches Tier bellt?", options: ["die Katze", "der Hund", "der Vogel", "der Fisch"], answer: "der Hund" },
+  { question: "Welches Tier kann fliegen?", options: ["der Vogel", "die Kuh", "der Hund", "die Maus"], answer: "der Vogel" },
+  { question: "Welches Tier lebt im Wasser?", options: ["der Fisch", "der Hund", "die Katze", "der Vogel"], answer: "der Fisch" },
+
+  // Obst & Gemüse
+  { question: "Welches Obst ist gelb?", options: ["der Apfel", "die Banane", "die Kirsche", "die Traube"], answer: "die Banane" },
+  { question: "Welches Gemüse ist rot?", options: ["die Tomate", "die Gurke", "die Zwiebel", "die Karotte"], answer: "die Tomate" },
+  { question: "Welches Obst ist grün?", options: ["die Zitrone", "der Apfel", "die Banane", "die Orange"], answer: "der Apfel" },
+
+  // Essen & Trinken
+  { question: "Was trinkt man?", options: ["das Wasser", "der Apfel", "das Brot", "die Suppe"], answer: "das Wasser" },
+  { question: "Was isst man zum Frühstück?", options: ["das Brot", "die Milch", "das Wasser", "der Stuhl"], answer: "das Brot" },
+  { question: "Was ist eine Suppe?", options: ["ein Getränk", "ein Essen", "ein Tier", "eine Farbe"], answer: "ein Essen" }
+];
+
+let quizQuestions = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let time = 0;
+let timerInterval;
+
+function startGame() {
+  document.getElementById("start-screen").classList.add("hidden");
+  document.getElementById("info").classList.remove("hidden");
+  document.getElementById("question-container").classList.remove("hidden");
+  document.getElementById("next-btn").classList.remove("hidden");
+  score = 0;
+  time = 0;
+  document.getElementById("score").textContent = score;
+  document.getElementById("timer").textContent = time;
+  quizQuestions = generateRandomQuestions(7);
+  currentQuestionIndex = 0;
+  startTimer();
+  showQuestion();
+}
+
+function generateRandomQuestions(count) {
+  return allQuestions.sort(() => Math.random() - 0.5).slice(0, count);
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    time++;
+    document.getElementById("timer").textContent = time;
+  }, 1000);
+}
+
+function showQuestion() {
+  const questionObj = quizQuestions[currentQuestionIndex];
+  const container = document.getElementById("question-container");
+  container.innerHTML = `
+    <div class="question">
+      <h3>${currentQuestionIndex + 1}. ${questionObj.question}</h3>
+      ${questionObj.options.map(opt => `<div class='option' onclick='selectAnswer("${opt}")'>${opt}</div>`).join("")}
+    </div>
+  `;
+}
+
+function selectAnswer(selected) {
+  const correct = quizQuestions[currentQuestionIndex].answer;
+  if (selected === correct) score++;
+  document.getElementById("score").textContent = score;
+  document.querySelectorAll(".option").forEach(opt => opt.style.pointerEvents = "none");
+}
+
+document.getElementById("next-btn").addEventListener("click", () => {
+  currentQuestionIndex++;
+  if (currentQuestionIndex < quizQuestions.length) {
+    showQuestion();
+  } else {
+    endGame();
+  }
+});
+
+function endGame() {
+  clearInterval(timerInterval);
+  document.getElementById("question-container").classList.add("hidden");
+  document.getElementById("next-btn").classList.add("hidden");
+  document.getElementById("end-screen").classList.remove("hidden");
+  document.getElementById("final-score").textContent = score;
+  document.getElementById("final-time").textContent = time;
+
+  let message = "";
+  if (score === 7) message = "🌟 Wunderbar! Du bist ein echter Sprachprofi!";
+  else if (score >= 5) message = "👍 Sehr gut! Du kennst schon viele Wörter!";
+  else if (score >= 3) message = "😊 Gut gemacht! Übung macht den Meister!";
+  else message = "💪 Nicht schlecht! Versuche es noch einmal!";
+
+  document.getElementById("motivation").textContent = message;
+
+  const answersList = document.getElementById("answers-list");
+  answersList.innerHTML = quizQuestions
+    .map(q => `<li>${q.question} <br><b>${q.answer}</b></li>`)
+    .join("");
+}
+
+function restartGame() {
+  document.getElementById("end-screen").classList.add("hidden");
+  startGame();
+}
+</script>
+
+</body>
+</html>
+
